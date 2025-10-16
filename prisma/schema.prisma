@@ -1,0 +1,97 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Route {
+  id              Int    @id @default(autoincrement())
+  name            String @unique
+  startPoint      String
+  endPoint        String
+  distance        Float
+  averageDuration Int    // in minutes
+  intermediateStops Json  // Array of stop objects with names and distances
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  buses           Bus[]
+  
+  @@map("routes")
+}
+
+model Bus {
+  id        Int      @id @default(autoincrement())
+  busNumber String   @unique
+  routeId   Int
+  type      BusType
+  isAC      Boolean  @default(false) // AC or Non-AC
+  operator  String?  // Bus operator name
+  capacity  Int?     // Passenger capacity
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  route     Route      @relation(fields: [routeId], references: [id])
+  timetables Timetable[]
+  
+  @@map("buses")
+}
+
+model Timetable {
+  id            Int      @id @default(autoincrement())
+  busId         Int
+  departureTime String   // Format: "HH:MM"
+  arrivalTime   String   // Format: "HH:MM"
+  stopTimes     Json     // Array of stop timing objects {stopName, arrivalTime, departureTime}
+  dayType       DayType  @default(WEEKDAY)
+  direction     Direction @default(FORWARD)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  bus           Bus      @relation(fields: [busId], references: [id])
+  
+  @@map("timetables")
+}
+
+model AdminUser {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String   // hashed password
+  name      String?
+  role      AdminRole @default(GENERAL) // CTB or PRIVATE admin
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("admin_users")
+}
+
+enum BusType {
+  PRIVATE
+  CTB
+}
+
+enum DayType {
+  WEEKDAY
+  WEEKEND
+  HOLIDAY
+}
+
+enum Direction {
+  FORWARD
+  REVERSE
+}
+
+enum AdminRole {
+  GENERAL
+  CTB_ADMIN
+  PRIVATE_ADMIN
+}
